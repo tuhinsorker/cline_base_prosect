@@ -29,32 +29,47 @@ const fire = (el, name) => {
     }
 };
 
+const OPEN = '[data-modal][data-state="open"]';
+const DURATION = 200; // keep in step with the [data-modal] transitions in app.css
+
 const Modal = {
+    isOpen(el) {
+        return el?.dataset.state === 'open';
+    },
     open(target) {
         const el = resolve(target);
-        if (!el) return;
+        if (!el || this.isOpen(el)) return;
+        clearTimeout(el._modalTimer);
         fire(el, 'show');
+        // Start from the closed look, show it, then switch to open on the next frame so CSS animates
+        el.dataset.state = 'closed';
         el.classList.remove('hidden');
         el.classList.add('flex');
+        void el.offsetHeight;
+        el.dataset.state = 'open';
         document.body.classList.add('overflow-hidden');
         const focusable = el.querySelector('[autofocus], input:not([type=hidden]), select, textarea');
         setTimeout(() => focusable?.focus(), 50);
-        fire(el, 'shown');
+        el._modalTimer = setTimeout(() => fire(el, 'shown'), DURATION);
     },
     close(target) {
         const el = resolve(target);
-        if (!el || el.classList.contains('hidden')) return;
+        if (!el || !this.isOpen(el)) return;
+        clearTimeout(el._modalTimer);
         fire(el, 'hide');
-        el.classList.add('hidden');
-        el.classList.remove('flex');
-        if (!document.querySelector('[data-modal].flex')) {
+        el.dataset.state = 'closed';
+        if (!document.querySelector(OPEN)) {
             document.body.classList.remove('overflow-hidden');
         }
-        fire(el, 'hidden');
+        el._modalTimer = setTimeout(() => {
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+            fire(el, 'hidden');
+        }, DURATION);
     },
     toggle(target) {
         const el = resolve(target);
-        if (el) el.classList.contains('hidden') ? this.open(el) : this.close(el);
+        if (el) this.isOpen(el) ? this.close(el) : this.open(el);
     },
 };
 window.Modal = Modal;
@@ -75,7 +90,7 @@ document.addEventListener('click', (e) => {
 
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-        const open = [...document.querySelectorAll('[data-modal].flex')].pop();
+        const open = [...document.querySelectorAll(OPEN)].pop();
         if (open && open.dataset.static === undefined) Modal.close(open);
     }
 });
@@ -168,7 +183,7 @@ Alpine.data('commandPalette', (groups = []) => ({
 
     hide() {
         this.open = false;
-        if (!document.querySelector('[data-modal].flex')) {
+        if (!document.querySelector('[data-modal][data-state="open"]')) {
             document.body.classList.remove('overflow-hidden');
         }
     },
