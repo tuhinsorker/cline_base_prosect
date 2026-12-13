@@ -580,6 +580,28 @@
     @apply bg-black/50!;
 }
 
+/* ---------- Modal open / close animation (resources/js/app.js sets data-state) ----------
+   First child is the backdrop, second the panel: <x-modal> and hand-written modals alike. */
+[data-modal] > :first-child {
+    transition: opacity 200ms ease;
+}
+[data-modal] > :nth-child(2) {
+    transition: opacity 200ms ease, transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+[data-modal][data-state="closed"] > :first-child {
+    opacity: 0;
+}
+[data-modal][data-state="closed"] > :nth-child(2) {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.96);
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-modal] > :first-child,
+    [data-modal] > :nth-child(2) {
+        transition: none;
+    }
+}
+
 /* ---------- Select2 ---------- */
 .select2-container {
     @apply w-full!;

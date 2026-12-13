@@ -39,14 +39,41 @@
                             </h3>
                         </li>
                     @elseif (isset($item['children']))
-                        <li>
-                            <a href="#" @click.prevent="selected = (selected === @js($item['key']) ? '' : @js($item['key']))"
+                        {{-- Collapsed (icon-only) sidebar: the children open in a flyout beside the icon --}}
+                        <li x-data="{
+                                fly: false, pos: '', timer: null,
+                                collapsed() { return this.sidebarToggle && window.matchMedia('(min-width: 1280px)').matches },
+                                openFly() {
+                                    if (!this.collapsed()) return;
+                                    clearTimeout(this.timer);
+                                    const r = this.$refs.trigger.getBoundingClientRect();
+                                    const rtl = document.documentElement.dir === 'rtl';
+                                    this.pos = `top:${Math.min(r.top, window.innerHeight - 40)}px;` + (rtl ? `right:${window.innerWidth - r.left + 8}px` : `left:${r.right + 8}px`);
+                                    this.fly = true;
+                                },
+                                closeFly(delay = 120) { clearTimeout(this.timer); this.timer = setTimeout(() => this.fly = false, delay) },
+                            }"
+                            @mouseenter="openFly()" @mouseleave="closeFly()" @keydown.escape="fly = false"
+                            @click.outside="fly = false">
+                            <a href="#" x-ref="trigger"
+                                @click.prevent="collapsed() ? (fly ? fly = false : openFly()) : (selected = (selected === @js($item['key']) ? '' : @js($item['key'])))"
                                 class="group menu-item {{ $item['active'] ? 'menu-item-active' : 'menu-item-inactive' }}"
-                                :class="sidebarToggle ? 'xl:justify-center xl:px-0' : ''" title="{{ $item['label'] }}">
+                                :class="sidebarToggle ? 'xl:justify-center xl:px-0' : ''" title="{{ $item['label'] }}" :aria-expanded="fly || selected === @js($item['key'])">
                                 <x-icon :name="$item['icon']" class="size-4 shrink-0 {{ $item['active'] ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
                                 <span class="truncate" :class="sidebarToggle ? 'xl:hidden' : ''">{{ $item['label'] }}</span>
                                 <x-icon name="chevron-right" class="menu-item-arrow size-4" ::class="[selected === @js($item['key']) ? 'rotate-90' : '', sidebarToggle ? 'xl:hidden' : '']" />
                             </a>
+                            <template x-teleport="body">
+                                <div x-show="fly && sidebarToggle" x-cloak x-transition.opacity.duration.100ms
+                                    @mouseenter="clearTimeout(timer)" @mouseleave="closeFly()"
+                                    :style="pos" class="fixed z-[10000] hidden min-w-48 rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-theme-md xl:block">
+                                    <div class="px-2 py-1.5 text-xs font-medium text-muted-foreground">{{ $item['label'] }}</div>
+                                    @foreach ($item['children'] as $child)
+                                        <a href="{{ $child['url'] }}"
+                                            class="flex w-full items-center rounded-sm px-2 py-1.5 text-sm transition-colors hover:bg-accent hover:text-accent-foreground {{ $child['active'] ? 'bg-accent font-medium text-accent-foreground' : '' }}">{{ $child['label'] }}</a>
+                                    @endforeach
+                                </div>
+                            </template>
                             <div x-show="selected === @js($item['key'])" x-collapse x-cloak :class="sidebarToggle ? 'xl:hidden' : ''">
                                 <ul class="mx-3.5 mt-0.5 flex flex-col gap-0.5 border-l border-sidebar-border py-0.5 pl-2.5 rtl:border-r rtl:border-l-0 rtl:pr-2.5 rtl:pl-0">
                                     @foreach ($item['children'] as $child)
