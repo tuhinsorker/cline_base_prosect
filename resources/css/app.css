@@ -489,7 +489,7 @@
 
 /* ---------- Toastr (styled like shadcn's Sonner) ---------- */
 #toast-container {
-    @apply fixed right-4 bottom-4 z-[999999] flex w-[356px] max-w-[calc(100%-2rem)] flex-col gap-2;
+    @apply fixed top-4 right-4 z-[999999] flex w-[356px] max-w-[calc(100%-2rem)] flex-col gap-2;
 }
 #toast-container > div {
     @apply relative w-full cursor-pointer rounded-lg border border-border bg-popover py-3.5 pr-9 pl-4 text-sm text-popover-foreground shadow-theme-lg;
@@ -524,6 +524,27 @@
 }
 #toast-container .toast-progress {
     @apply absolute bottom-0 left-0 h-0.5 bg-foreground/20;
+}
+/* Coloured edge per type, and a slide in from the right */
+#toast-container > div {
+    @apply border-l-4;
+    animation: toast-in 0.2s ease-out;
+}
+#toast-container > .toast-success {
+    @apply border-l-green-600 dark:border-l-green-400;
+}
+#toast-container > .toast-error {
+    @apply border-l-destructive;
+}
+#toast-container > .toast-warning {
+    @apply border-l-amber-500;
+}
+#toast-container > .toast-info {
+    @apply border-l-blue-500;
+}
+@keyframes toast-in {
+    from { opacity: 0; transform: translateX(1rem); }
+    to { opacity: 1; transform: translateX(0); }
 }
 
 /* ---------- SweetAlert2 (styled like shadcn's AlertDialog) ---------- */
