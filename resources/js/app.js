@@ -107,5 +107,104 @@ window.confirmAction = ({ title = 'Are you sure?', text = '', confirm = 'Yes', c
     }).then((r) => r.isConfirmed);
 };
 
+/* ------------------------------------------------------------------
+ * Command palette (shadcn/ui "Command"): markup is
+ * resources/views/backend/layouts/partials/command-palette.blade.php.
+ * groups = [{ name, items: [{ label, hint?, icon, url? | action? }] }]
+ * ------------------------------------------------------------------ */
+Alpine.data('commandPalette', (groups = []) => ({
+    open: false,
+    query: '',
+    active: 0,
+    isMac: /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent),
+
+    get filtered() {
+        const words = this.query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+        let index = 0;
+        return groups
+            .map((group) => ({
+                name: group.name,
+                items: group.items
+                    .filter((item) => {
+                        const text = `${item.label} ${item.hint ?? ''} ${group.name}`.toLowerCase();
+                        return words.every((w) => text.includes(w));
+                    })
+                    .map((item) => ({ ...item, index: index++ })),
+            }))
+            .filter((group) => group.items.length);
+    },
+
+    get flat() {
+        return this.filtered.flatMap((group) => group.items);
+    },
+
+    init() {
+        this.$watch('query', () => this.go(0));
+    },
+
+    onGlobalKey(e) {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            this.open ? this.hide() : this.show();
+            return;
+        }
+        const typing = e.target.closest?.('input, textarea, select, [contenteditable="true"]');
+        if (e.key === '/' && !typing && !this.open) {
+            e.preventDefault();
+            this.show();
+        }
+    },
+
+    show() {
+        this.query = '';
+        this.active = 0;
+        this.open = true;
+        document.body.classList.add('overflow-hidden');
+        this.$nextTick(() => {
+            document.getElementById('command-palette-input')?.focus();
+            document.getElementById('command-palette-list')?.scrollTo(0, 0);
+        });
+    },
+
+    hide() {
+        this.open = false;
+        if (!document.querySelector('[data-modal].flex')) {
+            document.body.classList.remove('overflow-hidden');
+        }
+    },
+
+    move(step) {
+        const n = this.flat.length;
+        if (n) this.go((this.active + step + n) % n);
+    },
+
+    go(i) {
+        this.active = Math.max(0, i);
+        this.$nextTick(() => document.getElementById(`cmd-item-${this.active}`)?.scrollIntoView({ block: 'nearest' }));
+    },
+
+    icon(name) {
+        const el = this.$refs.icons.content.querySelector(`[data-icon="${name}"]`)
+            || this.$refs.icons.content.querySelector('[data-icon="chevron-right"]');
+        return el ? el.innerHTML : '';
+    },
+
+    run(item) {
+        if (!item) return;
+        if (item.url) {
+            this.hide();
+            window.location.href = item.url;
+        } else if (item.action === 'theme') {
+            const dark = !document.documentElement.classList.contains('dark');
+            document.documentElement.classList.toggle('dark', dark);
+            localStorage.setItem('darkMode', dark);
+            window.dispatchEvent(new CustomEvent('theme-changed', { detail: dark }));
+            this.hide();
+        } else if (item.action === 'logout') {
+            this.$refs.logout.submit();
+        }
+    },
+}));
+
 window.Alpine = Alpine;
 Alpine.start();
