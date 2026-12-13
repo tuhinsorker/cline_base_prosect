@@ -1,0 +1,1 @@
+[{"id":1,"name":"Super Admin","description":"This is supper admin role","guard_name":"web","set_default":1},{"id":36,"name":"Admin","description":"call center","guard_name":"web","set_default":0}]

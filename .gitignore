@@ -1,0 +1,52 @@
+# Dependencies
+/vendor
+/node_modules
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+auth.json
+/storage/*.key
+
+# Laravel runtime files (the folders are kept by their own .gitignore files)
+/bootstrap/cache/*
+!/bootstrap/cache/.gitignore
+/public/storage
+/public/hot
+
+# Database backups (Settings -> Database Backup) can hold real data: never commit them
+/storage/app/backups/
+
+# Tests
+.phpunit.result.cache
+/.phpunit.cache
+
+# Logs
+*.log
+npm-debug.log*
+yarn-error.log
+
+# Editors and local tools
+.idea/
+.vscode/
+.fleet/
+.claude/
+.vagrant/
+Homestead.json
+Homestead.yaml
+phpmyadmin/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Archives and large media
+*.zip
+*.exe
+*.mp4
+*.mov
+*.avi
+*.wmv
+*.flv
+*.tiff

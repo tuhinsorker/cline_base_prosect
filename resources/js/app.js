@@ -1,0 +1,111 @@
+/**
+ * Admin front end: Alpine.js (TailAdmin's stack) plus a small modal API.
+ *
+ * jQuery, DataTables, Select2, SweetAlert2 and Toastr are classic scripts loaded by the layout
+ * (resources/views/layouts/partials/scripts.blade.php) before this module, because the inline
+ * scripts that yajra/datatables prints need them as globals.
+ */
+import Alpine from 'alpinejs';
+import collapse from '@alpinejs/collapse';
+import persist from '@alpinejs/persist';
+
+Alpine.plugin(collapse);
+Alpine.plugin(persist);
+
+/* ------------------------------------------------------------------
+ * Modals: markup comes from <x-modal id="...">.
+ *   Modal.open('#userModal')   Modal.close('#userModal')
+ *   <button data-modal-open="#userModal">   <button data-modal-close>
+ * Bootstrap-style calls keep working: $('#x').modal('show'|'hide'),
+ * data-bs-toggle="modal" data-bs-target="#x", data-bs-dismiss="modal",
+ * and the shown.bs.modal / hidden.bs.modal events.
+ * ------------------------------------------------------------------ */
+const resolve = (target) => (typeof target === 'string' ? document.querySelector(target) : target);
+
+const fire = (el, name) => {
+    el.dispatchEvent(new CustomEvent(name, { bubbles: true }));
+    if (window.jQuery) {
+        window.jQuery(el).trigger(name + '.bs.modal');
+    }
+};
+
+const Modal = {
+    open(target) {
+        const el = resolve(target);
+        if (!el) return;
+        fire(el, 'show');
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+        document.body.classList.add('overflow-hidden');
+        const focusable = el.querySelector('[autofocus], input:not([type=hidden]), select, textarea');
+        setTimeout(() => focusable?.focus(), 50);
+        fire(el, 'shown');
+    },
+    close(target) {
+        const el = resolve(target);
+        if (!el || el.classList.contains('hidden')) return;
+        fire(el, 'hide');
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+        if (!document.querySelector('[data-modal].flex')) {
+            document.body.classList.remove('overflow-hidden');
+        }
+        fire(el, 'hidden');
+    },
+    toggle(target) {
+        const el = resolve(target);
+        if (el) el.classList.contains('hidden') ? this.open(el) : this.close(el);
+    },
+};
+window.Modal = Modal;
+
+document.addEventListener('click', (e) => {
+    const opener = e.target.closest('[data-modal-open], [data-bs-toggle="modal"]');
+    if (opener) {
+        e.preventDefault();
+        Modal.open(opener.dataset.modalOpen || opener.dataset.bsTarget || opener.getAttribute('href'));
+        return;
+    }
+    const closer = e.target.closest('[data-modal-close], [data-bs-dismiss="modal"]');
+    if (closer) {
+        e.preventDefault();
+        Modal.close(closer.closest('[data-modal]'));
+    }
+});
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        const open = [...document.querySelectorAll('[data-modal].flex')].pop();
+        if (open && open.dataset.static === undefined) Modal.close(open);
+    }
+});
+
+if (window.jQuery) {
+    window.jQuery.fn.modal = function (action = 'show') {
+        return this.each(function () {
+            if (action === 'hide') Modal.close(this);
+            else if (action === 'toggle') Modal.toggle(this);
+            else Modal.open(this);
+        });
+    };
+}
+
+/* ------------------------------------------------------------------
+ * Confirm dialog (SweetAlert2): confirmAction({ title, text }).then(ok => ...)
+ * ------------------------------------------------------------------ */
+window.confirmAction = ({ title = 'Are you sure?', text = '', confirm = 'Yes', cancel = 'Cancel', danger = true } = {}) => {
+    if (!window.Swal) return Promise.resolve(window.confirm(title));
+    return window.Swal.fire({
+        title,
+        text,
+        icon: danger ? 'warning' : 'question',
+        showCancelButton: true,
+        confirmButtonText: confirm,
+        cancelButtonText: cancel,
+        reverseButtons: true,
+        customClass: danger ? { confirmButton: 'swal2-deny' } : {},
+    }).then((r) => r.isConfirmed);
+};
+
+window.Alpine = Alpine;
+Alpine.start();

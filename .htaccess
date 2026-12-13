@@ -1,0 +1,55 @@
+<IfModule mod_rewrite.c>
+    <IfModule mod_negotiation.c>
+        Options -MultiViews -Indexes
+    </IfModule>
+
+    RewriteEngine On
+
+    # The project root is the web root here, so everything that is not a public
+    # asset must be refused before the front controller rules below.
+
+    # Hidden files and folders (.git, .env, .github, ...), except .well-known
+    RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
+
+    # Source code, configuration, data, logs, uploads kept outside public/
+    RewriteRule ^(app|bootstrap|config|database|docker|lang|routes|storage|stubs|tests|vendor|node_modules|agoraToken)(/|$) - [F,L]
+
+    # Module folders: only their Resources/assets are served
+    RewriteRule ^Modules/(?![^/]+/Resources/assets/) - [F,L]
+
+    # Project files in the root
+    RewriteRule ^(composer\.(json|lock)|package(-lock)?\.json|artisan|sail|phpunit\.xml|README\.md|text\.text|modules_statuses\.json|vite\.config\.js)$ - [F,L]
+
+    # No PHP file runs directly except the front controller
+    RewriteRule ^(?!index\.php$).*\.(php\d?|phtml|phar|inc)$ - [F,L,NC]
+
+    # Keys, dumps, logs and backups anywhere
+    RewriteRule \.(pem|key|sql|log|bak)$ - [F,L,NC]
+
+    # Uploaded files are never served as pages or scripts
+    RewriteRule ^public/storage/.*\.(html?|svg|xml|js)$ - [F,L,NC]
+
+    # Handle Authorization Header
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Redirect Trailing Slashes If Not A Folder...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} (.+)/$
+    RewriteRule ^ %1 [L,R=301]
+
+    # Send Requests To Front Controller...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+
+    # Disable index view
+	Options -Indexes
+
+	# Hide a specific file
+	<Files .env>
+	    Order allow,deny
+	    Deny from all
+	</Files>
+
+</IfModule>
