@@ -52,7 +52,8 @@ $(function () {
 
     $('#search-reset').on('click', function () {
         $('#user_name').val(null).trigger('change');
-        $('#log_event, #log_from, #log_to, #log_date').val('');
+        $('#log_event').val('').trigger('change');
+        $('#log_from, #log_to, #log_date').val('');
         $table.DataTable().ajax.reload();
     });
 

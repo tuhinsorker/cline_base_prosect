@@ -16,6 +16,9 @@
         </div>
 
         <div class="flex items-center gap-1.5">
+            {{-- Search / command palette (Ctrl/⌘ + K) --}}
+            @include('backend.layouts.partials.command-palette')
+
             {{-- Language --}}
             @if ($languages->count() > 1)
                 <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
@@ -35,7 +38,7 @@
             @endif
 
             {{-- Dark mode --}}
-            <button type="button" x-data="{ dark: document.documentElement.classList.contains('dark') }"
+            <button type="button" x-data="{ dark: document.documentElement.classList.contains('dark') }" @theme-changed.window="dark = $event.detail"
                 @click="dark = !dark; document.documentElement.classList.toggle('dark', dark); localStorage.setItem('darkMode', dark)"
                 aria-label="{{ __('Toggle dark mode') }}" class="btn btn-ghost btn-icon size-8">
                 <x-icon name="moon" class="size-4" x-show="!dark" />
