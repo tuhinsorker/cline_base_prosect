@@ -66,7 +66,7 @@ class RoleManagementController extends Controller
                 'description' => $validated['description'] ?? null,
                 'guard_name' => 'web',
             ]);
-            $role->syncPermissions($validated['permission']);
+            $role->syncPermissions(array_map('intval', (array) $validated['permission'])); // ids as ints: Spatie reads strings as names
         });
 
         return $this->roleSaved($request, __('language.role_created_successfully'));
@@ -106,7 +106,7 @@ class RoleManagementController extends Controller
                 'name' => $validated['name'],
                 'description' => $validated['description'] ?? null,
             ]);
-            $role->syncPermissions($validated['permission']);
+            $role->syncPermissions(array_map('intval', (array) $validated['permission'])); // ids as ints: Spatie reads strings as names
         });
 
         return $this->roleSaved($request, __('language.role_updated_successfully'));

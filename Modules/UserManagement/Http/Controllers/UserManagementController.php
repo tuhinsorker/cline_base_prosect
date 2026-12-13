@@ -308,7 +308,8 @@ class UserManagementController extends Controller
         }
         $user->password = Hash::make($request->password);
         $user->save();
-        $user->assignRole($request->role_id);
+        // Form values are strings; Spatie reads a string as a role *name*, so pass ids as ints
+        $user->assignRole(array_map('intval', (array) $request->role_id));
 
         return response()->json(['status' => 'success', 'message' => 'User Created Successfully']);
     }
@@ -395,22 +396,19 @@ class UserManagementController extends Controller
 
             $user->save();
 
-            foreach ($user->userRole as $role) {
-                $user->removeRole($role->id);
-            }
-            $user->assignRole($request->role_id);
+            // Form values are strings; Spatie reads a string as a role *name*, so pass ids as ints
+            $user->syncRoles(array_map('intval', (array) $request->role_id));
 
 
             DB::commit();
             return response()->json(['status' => 'success', 'message' => 'User Updated Successfully']);
         } catch (\Exception $e) {
             DB::rollback();
-            return $e;
+            report($e);
             activity()
                 ->causedBy(auth()->user()) // The user causing the activity
                 ->log('An error occurred: ' . $e->getMessage());
-            Toastr::error('Something went wrong :)', 'Errors');
-            return redirect()->back()->with('error', 'Something went wrong');
+            return response()->json(['status' => 'fail', 'message' => 'Something went wrong!'], 500);
         }
     }
 

@@ -17,6 +17,14 @@
         dom: "<'dt-toolbar'lf>rt<'dt-footer'ip>",
         language: { processing: '<span class="spinner"></span>', search: '', searchPlaceholder: @js(__('Search...')), lengthMenu: '_MENU_' },
     });
+    // Table load errors: a toast with the HTTP status instead of a browser alert(); details in the console
+    $.fn.dataTable.ext.errMode = function (settings, techNote, message) {
+        var xhr = settings.jqXHR;
+        var status = xhr && xhr.status ? xhr.status : null;
+        var reasons = { 401: @js(__('Your session has expired. Please sign in again.')), 403: @js(__('You do not have permission to view this.')), 419: @js(__('The page has expired. Please refresh.')), 500: @js(__('Server error while loading the table.')) };
+        toastr.error((reasons[status] || @js(__('Could not load the table.'))) + (status ? ' (' + status + ')' : ''));
+        console.error('DataTables:', message, xhr);
+    };
     /*
      * Every <select> becomes searchable (Select2), including ones added later (AJAX-loaded modals).
      * Opt out with <select data-search="false">. A page can still call .select2({...}) on its own
