@@ -5,7 +5,7 @@
     $currentLang = $languages->firstWhere('value', app()->getLocale());
     $menuItem = 'flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-popover-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground';
 @endphp
-<header class="sticky top-0 z-50 flex h-16 w-full shrink-0 items-center border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+<header class="sticky top-0 z-50 flex h-12 w-full shrink-0 items-center border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
     <div class="flex grow items-center justify-between gap-3 px-4 md:px-6">
         <div class="flex min-w-0 items-center gap-2">
             <button type="button" @click.stop="sidebarToggle = !sidebarToggle" aria-label="{{ __('Toggle sidebar') }}" class="btn btn-ghost btn-icon -ml-1.5 size-8">

@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Brian2694\Toastr\Facades\Toastr;
 use Modules\Setting\Entities\Country;
+use Modules\Setting\Http\DataTables\CountryDataTable;
 use Illuminate\Contracts\Support\Renderable;
 
 class CountryController extends Controller
@@ -23,11 +24,9 @@ class CountryController extends Controller
      * Display a listing of the resource.
      * @return Renderable
      */
-    public function index()
+    public function index(CountryDataTable $dataTable)
     {
-        return view('setting::country.index', [
-            'countries' => Country::get()
-        ]);
+        return $dataTable->render('setting::country.index');
     }
 
     /**
@@ -41,9 +40,12 @@ class CountryController extends Controller
             'country_name' => 'required',
             'country_code' => 'required'
         ]);
-        Country::create($request->all());
+        Country::create($request->only('country_name', 'country_code', 'is_active'));
+        if ($request->expectsJson()) {
+            return response()->json(['status' => 'success', 'message' => __('Country added successfully')]);
+        }
         Toastr::success('Country added successfully :)','Success');
-        return redirect()->route('countries.index');  
+        return redirect()->route('countries.index');
     }
 
     /**
@@ -80,9 +82,12 @@ class CountryController extends Controller
             'country_code' => 'required'
         ]);
         $country = Country::where('uuid', $uuid)->firstOrFail();
-        $country->update($request->all());
+        $country->update($request->only('country_name', 'country_code', 'is_active'));
+        if ($request->expectsJson()) {
+            return response()->json(['status' => 'success', 'message' => __('Country updated successfully')]);
+        }
         Toastr::success('Country updated successfully :)','Success');
-        return redirect()->route('countries.index');  
+        return redirect()->route('countries.index');
     }
 
     /**
@@ -92,8 +97,7 @@ class CountryController extends Controller
      */
     public function destroy($uuid)
     {        
-        Country::where('uuid', $uuid)->delete();
-        Toastr::success('Country Deleted successfully :)','Success');
-        return response()->json(['success' => 'success']);
+        Country::where('uuid', $uuid)->firstOrFail()->delete();
+        return response()->json(['status' => 'success', 'message' => __('Country deleted successfully')]);
     }
 }

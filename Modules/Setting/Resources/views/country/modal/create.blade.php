@@ -1,5 +1,5 @@
 <x-modal id="create-country" :title="__('New Country')" static>
-    <form id="create-country-form" action="{{ route('countries.store') }}" method="POST" class="space-y-5">
+    <form id="create-country-form" action="{{ route('countries.store') }}" method="POST" class="js-country-form space-y-5">
         @csrf
         <x-input name="country_name" :label="__('language.country_name')" required />
         <x-input name="country_code" :label="__('language.country_code')" required />

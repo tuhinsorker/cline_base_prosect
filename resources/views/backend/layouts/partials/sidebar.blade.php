@@ -14,7 +14,7 @@
     class="sidebar fixed top-0 left-0 z-[9999] flex h-screen w-64 -translate-x-full flex-col border-r border-sidebar-border bg-sidebar transition-all duration-300 xl:static xl:translate-x-0 rtl:right-0 rtl:left-auto rtl:translate-x-full rtl:border-r-0 rtl:border-l rtl:xl:translate-x-0">
 
     {{-- Logo --}}
-    <div :class="sidebarToggle ? 'xl:justify-center xl:px-0' : ''" class="flex h-16 shrink-0 items-center px-5">
+    <div :class="sidebarToggle ? 'xl:justify-center xl:px-0' : ''" class="flex h-12 shrink-0 items-center border-b border-sidebar-border px-5">
         <a href="{{ url('dashboard') }}" class="flex items-center">
             <span :class="sidebarToggle ? 'xl:hidden' : ''">
                 <img src="{{ $app->sidebar_logo }}" alt="{{ $app->title }}" class="h-8 max-w-[180px] object-contain {{ $app->has_custom_logo ? '' : 'dark:hidden' }}">
@@ -28,16 +28,11 @@
 
     {{-- Menu --}}
     <div class="no-scrollbar flex flex-1 flex-col overflow-y-auto px-3">
-        <nav x-data="{ selected: @js($openKey) }" class="pb-4">
+        <nav x-data="{ selected: @js($openKey) }" class="pt-2 pb-4">
             <ul class="flex flex-col gap-0.5">
                 @foreach ($menu as $item)
                     @if (isset($item['heading']))
-                        <li class="mt-4 first:mt-1">
-                            <h3 class="flex h-8 items-center px-2.5 text-xs font-medium text-muted-foreground" :class="sidebarToggle ? 'xl:justify-center xl:px-0' : ''">
-                                <span :class="sidebarToggle ? 'xl:hidden' : ''">{{ $item['heading'] }}</span>
-                                <span class="hidden h-px w-5 bg-sidebar-border" :class="sidebarToggle ? 'xl:block' : ''"></span>
-                            </h3>
-                        </li>
+                        @continue {{-- section headings (config/sidebar.php) are not shown --}}
                     @elseif (isset($item['children']))
                         {{-- Collapsed (icon-only) sidebar: the children open in a flyout beside the icon --}}
                         <li x-data="{

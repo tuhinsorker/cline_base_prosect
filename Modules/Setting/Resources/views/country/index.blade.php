@@ -10,71 +10,78 @@
         @endcan
     </x-page-header>
 
-    <x-card :padding="false">
-        @if ($countries->isEmpty())
-            <x-empty-state icon="flag" :title="__('No countries yet')" :text="__('Add the first country.')" />
-        @else
-            <div class="table-wrap">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th class="w-20">{{ __('language.sl') }}</th>
-                            <th>{{ __('language.country_name') }}</th>
-                            <th>{{ __('language.country_code') }}</th>
-                            <th>{{ __('language.status') }}</th>
-                            <th class="w-28 text-right">{{ __('language.action') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($countries as $key => $country)
-                            <tr>
-                                <td>#{{ $key + 1 }}</td>
-                                <td class="font-medium text-foreground">{{ $country->country_name }}</td>
-                                <td>{{ $country->country_code }}</td>
-                                <td>
-                                    @if ($country->is_active == 1)
-                                        <x-badge variant="success">{{ __('language.active') }}</x-badge>
-                                    @else
-                                        <x-badge variant="error">{{ __('language.inactive') }}</x-badge>
-                                    @endif
-                                </td>
-                                <td class="text-right whitespace-nowrap">
-                                    <div class="inline-flex items-center gap-2">
-                                        @can('update_country')
-                                            <x-button type="button" variant="soft-primary" size="sm" icon="edit" iconOnly :title="__('Edit')" data-modal-open="#update-country-{{ $country->id }}" />
-                                        @endcan
-                                        @can('delete_country')
-                                            <x-button type="button" variant="soft-danger" size="sm" icon="trash" iconOnly :title="__('Delete')" class="delete-confirm" data-route="{{ route('countries.destroy', $country->uuid) }}" />
-                                        @endcan
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @endif
+    <x-card :padding="false" class="p-4 sm:p-5">
+        {{ $dataTable->table() }}
     </x-card>
 
     @can('create_country')
         @include('setting::country.modal.create')
     @endcan
     @can('update_country')
-        @foreach ($countries as $country)
-            @include('setting::country.modal.edit')
-        @endforeach
+        @include('setting::country.modal.edit')
     @endcan
 @endsection
 
 @push('js')
+    {{ $dataTable->scripts(attributes: ['type' => 'module']) }}
     <script>
         $(function () {
-            $(document).on('click', '.delete-confirm', function () {
-                var url = $(this).data('route');
+            var reloadTable = function () { $('#country-table').DataTable().ajax.reload(null, false); };
+
+            function clearErrors($form) {
+                $form.find('.form-error').text('');
+                $form.find('.is-invalid').removeClass('is-invalid');
+            }
+
+            // Edit: fill the one edit modal from the row's button
+            $(document).on('click', '.js-country-edit', function () {
+                var d = $(this).data();
+                var $form = $('#update-country-form');
+                clearErrors($form);
+                $form.attr('action', d.url);
+                $form.find('[name="country_name"]').val(d.name);
+                $form.find('[name="country_code"]').val(d.code);
+                $form.find('[name="is_active"][value="' + d.active + '"]').prop('checked', true);
+                Modal.open('#update-country');
+            });
+
+            // Add and edit both save over AJAX; errors show under their fields
+            $(document).on('submit', '.js-country-form', function (e) {
+                e.preventDefault();
+                var $form = $(this);
+                var $modal = $form.closest('[data-modal]');
+                var $submit = $modal.find('button[form="' + this.id + '"]:not([type=reset])').prop('disabled', true);
+                clearErrors($form);
+
+                $.ajax({ url: $form.attr('action'), type: 'POST', data: $form.serialize(), dataType: 'json' })
+                    .done(function (res) {
+                        toastr.success(res.message);
+                        Modal.close($modal[0]);
+                        if ($form.is('#create-country-form')) { $form.trigger('reset'); }
+                        reloadTable();
+                    })
+                    .fail(function (xhr) {
+                        if (xhr.status === 422 && xhr.responseJSON) {
+                            $.each(xhr.responseJSON.errors || {}, function (field, messages) {
+                                var $input = $form.find('[name="' + field + '"]').addClass('is-invalid');
+                                // The input component names its error span error_ + id, the radio group error_ + name
+                                var key = $input.attr('type') === 'radio' ? field : $input.attr('id');
+                                $form.find('.error_' + key).text(messages[0]);
+                            });
+                            $form.find('.is-invalid').first().trigger('focus');
+                        } else {
+                            toastr.error((xhr.responseJSON && xhr.responseJSON.message) || @json(__('Something went wrong')));
+                        }
+                    })
+                    .always(function () { $submit.prop('disabled', false); });
+            });
+
+            $(document).on('click', '.js-country-delete', function () {
+                var url = $(this).data('url');
                 window.confirmAction({ text: @json(__('This country will be deleted.')), confirm: @json(__('Yes, delete')) }).then(function (ok) {
                     if (!ok) { return; }
                     $.ajax({ type: 'DELETE', url: url, dataType: 'json' })
-                        .done(function () { window.location.reload(); })
+                        .done(function (res) { toastr.success(res.message); reloadTable(); })
                         .fail(function () { toastr.error(@json(__('Something went wrong'))); });
                 });
             });
