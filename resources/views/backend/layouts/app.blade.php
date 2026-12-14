@@ -18,7 +18,7 @@
             @include('backend.layouts.partials.header')
 
             <main id="main-content" class="flex-1">
-                <div class="mx-auto max-w-(--breakpoint-2xl) p-4 pb-20 md:p-6 md:pb-6">
+                <div class="mx-auto max-w-(--breakpoint-2xl) p-4 pb-20 md:px-6 md:pt-4 md:pb-6">
                     @include('backend.layouts.common.message')
                     @yield('content')
                 </div>
